@@ -1,6 +1,6 @@
 # LocalChain
 
-LocalChain is a standalone native-coin Layer-1 learning project. Go standard library only: no external Go modules, contracts, hosted APIs, explorers, or framework.
+LocalChain is a standalone native-coin Layer-1 learning project. Go standard library only: no external Go modules, contracts, hosted APIs, third-party explorers, or framework.
 
 > **PUBLIC DEMO TESTNET — NO REAL VALUE.** This coin is for testing only, is not listed or redeemable, and must not be traded or used for real funds.
 
@@ -145,7 +145,7 @@ Replace placeholders before running; angle-bracket text is not PowerShell syntax
 - `keygen --out PATH` creates an Ed25519 wallet. `balance`, `send`, `mine`, `peers`, `sync`, `status`, and `blocks` take `--node URL`.
 - `peers --node URL` lists peers; add with `peers --node URL --add http://127.0.0.1:PORT`.
 - Peer URLs are HTTP loopback only (`localhost`, `127.0.0.0/8`, or `::1`); the API has no peer removal command, so reset/reconfigure the data directory to remove saved peers.
-- Visitor explorer: `GET /` is a static read-only page that polls `/status` for height, tip hash, chain ID, and peers. `GET /status` and `/peers` provide JSON; `/status` includes `network_mode=PUBLIC_DEMO_TESTNET` and an explicit no-value notice.
+- Demo console: `GET /` shows status and provides balance/block lookups plus an authenticated mining form. It never accepts a wallet private key; use the local CLI for Ed25519-signed transfers. `GET /status` and `/peers` provide JSON; `/status` includes `network_mode=PUBLIC_DEMO_TESTNET` and an explicit no-value notice.
 - HTTP: `GET /height`, `/headers?from=N&limit=N`, `/block?index=N`, `/chain`, `/status`, `/balance?address=...`, `/peers`; `POST /tx`, `/mine`, `/sync`, `/peers`.
 - Operational endpoints: `GET /healthz`, `/readyz`, and `/metrics`. Responses and metrics are process-local and are not an external monitoring or alerting system.
 - Optional `node --public-rpc-listen 0.0.0.0:8082` serves read-only RPC on a separate listener; it has no TLS or authentication and should not be exposed directly to the Internet. The validator/control listener remains loopback-only.

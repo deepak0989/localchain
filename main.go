@@ -644,17 +644,26 @@ const explorerHTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LocalChain Demo Testnet</title>
+<title>LocalChain Demo Testnet Console</title>
 <style>
-body { max-width: 52rem; margin: 3rem auto; padding: 0 1rem; font: 16px system-ui, sans-serif; color: #172033; }
+body { max-width: 58rem; margin: 2rem auto; padding: 0 1rem; font: 16px system-ui, sans-serif; color: #172033; }
 .warning { padding: 1rem; border: 2px solid #a33; background: #fff2f0; font-weight: 700; }
-dt { margin-top: 1rem; font-weight: 700; } dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
-code, pre { background: #f2f4f8; padding: .5rem; overflow-wrap: anywhere; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
+section { border: 1px solid #cbd2df; border-radius: .5rem; padding: 1rem; }
+label { display: block; margin-top: .75rem; font-weight: 650; }
+input { box-sizing: border-box; width: 100%; margin-top: .25rem; padding: .55rem; }
+button { margin-top: .75rem; padding: .55rem .8rem; cursor: pointer; }
+pre, code { background: #f2f4f8; padding: .5rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+dt { margin-top: .6rem; font-weight: 700; } dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
+.notice { color: #454f62; font-size: .92rem; }
 </style>
 </head>
 <body>
-<h1>LocalChain public demo testnet</h1>
+<h1>LocalChain demo testnet console</h1>
 <p class="warning">TESTNET ONLY — this coin has no real-world value. Do not trade it or send funds.</p>
+<div class="grid">
+<section>
+<h2>Network status</h2>
 <dl>
 <dt>Network mode</dt><dd id="mode">Loading...</dd>
 <dt>Height</dt><dd id="height">Loading...</dd>
@@ -662,13 +671,54 @@ code, pre { background: #f2f4f8; padding: .5rem; overflow-wrap: anywhere; }
 <dt>Chain ID</dt><dd id="chain-id">Loading...</dd>
 <dt>Peers</dt><dd><pre id="peers">Loading...</pre></dd>
 </dl>
-<p>JSON status: <a href="/status">/status</a> · blocks: <a href="/blocks?from=0&amp;limit=16">/blocks</a></p>
+<button id="refresh" type="button">Refresh status</button>
+<p><a href="/status">Status JSON</a> · <a href="/blocks?from=0&amp;limit=16">First 16 blocks</a></p>
+</section>
+<section>
+<h2>Check a balance</h2>
+<form id="balance-form">
+<label for="balance-address">Account address</label>
+<input id="balance-address" required pattern="0x[0-9a-f]{40}" autocomplete="off" placeholder="0x…">
+<button type="submit">Look up balance</button>
+</form>
+<pre id="balance-result" aria-live="polite">Enter an address to query the ledger.</pre>
+</section>
+<section>
+<h2>Mine a demo block</h2>
+<p class="notice">Mining requires the admin token when configured. Empty blocks have no reward; only included fees go to the miner.</p>
+<form id="mine-form">
+<label for="miner-address">Miner address</label>
+<input id="miner-address" required pattern="0x[0-9a-f]{40}" autocomplete="off" placeholder="0x…">
+<label for="admin-token">Admin bearer token</label>
+<input id="admin-token" type="password" autocomplete="off" spellcheck="false">
+<button type="submit">Mine block</button>
+</form>
+<pre id="mine-result" aria-live="polite">No block mined from this page yet.</pre>
+</section>
+<section>
+<h2>Inspect a block</h2>
+<form id="block-form">
+<label for="block-index">Block index</label>
+<input id="block-index" type="number" min="0" step="1" value="0" required>
+<button type="submit">Load block</button>
+</form>
+<pre id="block-result" aria-live="polite">Enter a block index.</pre>
+</section>
+</div>
+<section>
+<h2>Transfers</h2>
+<p>Transfers must be signed with an Ed25519 wallet. This page never asks for a private key; use the local CLI <code>send</code> command for signed demo transfers.</p>
+</section>
 <script>
+async function requestJSON(path, options) {
+  const response = await fetch(path, options || {cache: 'no-store'});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+  return data;
+}
 async function refreshStatus() {
   try {
-    const response = await fetch('/status', {cache: 'no-store'});
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const status = await response.json();
+    const status = await requestJSON('/status');
     document.getElementById('mode').textContent = status.network_mode;
     document.getElementById('height').textContent = status.height;
     document.getElementById('tip').textContent = status.tip;
@@ -679,6 +729,50 @@ async function refreshStatus() {
     document.getElementById('height').textContent = 'Status unavailable: ' + error.message;
   }
 }
+document.getElementById('refresh').addEventListener('click', refreshStatus);
+document.getElementById('balance-form').addEventListener('submit', async function(event) {
+  event.preventDefault();
+  const address = document.getElementById('balance-address').value;
+  const output = document.getElementById('balance-result');
+  output.textContent = 'Loading...';
+  try {
+    const result = await requestJSON('/balance?address=' + encodeURIComponent(address));
+    output.textContent = JSON.stringify(result, null, 2);
+  } catch (error) {
+    output.textContent = error.message;
+  }
+});
+document.getElementById('block-form').addEventListener('submit', async function(event) {
+  event.preventDefault();
+  const index = document.getElementById('block-index').value;
+  const output = document.getElementById('block-result');
+  output.textContent = 'Loading...';
+  try {
+    const result = await requestJSON('/block?index=' + encodeURIComponent(index));
+    output.textContent = JSON.stringify(result, null, 2);
+  } catch (error) {
+    output.textContent = error.message;
+  }
+});
+document.getElementById('mine-form').addEventListener('submit', async function(event) {
+  event.preventDefault();
+  const output = document.getElementById('mine-result');
+  const token = document.getElementById('admin-token').value;
+  const headers = {'Content-Type': 'application/json'};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  output.textContent = 'Mining...';
+  try {
+    const block = await requestJSON('/mine', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({miner: document.getElementById('miner-address').value})
+    });
+    output.textContent = JSON.stringify(block, null, 2);
+    await refreshStatus();
+  } catch (error) {
+    output.textContent = error.message;
+  }
+});
 refreshStatus();
 setInterval(refreshStatus, 10000);
 </script>

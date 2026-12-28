@@ -1,0 +1,12 @@
+.gotmp/
+*.exe
+/localchain
+/data/
+/node2/
+/recipient.json
+/.env
+/.env.*
+**/state.json
+**/state.json.bak
+**/dev-wallet.json
+**/*wallet*.json
